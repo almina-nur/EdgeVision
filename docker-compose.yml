@@ -4,10 +4,10 @@ services:
     container_name: edgevision-postgres
     environment:
       POSTGRES_USER: edgevision
-      POSTGRES_PASSWORD: edgevision
+      POSTGRES_PASSWORD: ${EDGEVISION_POSTGRES_PASSWORD:?Set EDGEVISION_POSTGRES_PASSWORD in .env}
       POSTGRES_DB: edgevision
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -25,11 +25,10 @@ services:
     ports:
       - "5000:5000"
     environment:
-      MLFLOW_BACKEND_STORE_URI: postgresql://edgevision:edgevision@postgres:5432/edgevision
+      POSTGRES_PASSWORD: ${EDGEVISION_POSTGRES_PASSWORD:?Set EDGEVISION_POSTGRES_PASSWORD in .env}
       MLFLOW_DEFAULT_ARTIFACT_ROOT: /mlflow/artifacts
     volumes:
       - mlflow_artifacts:/mlflow/artifacts
-    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri postgresql://edgevision:edgevision@postgres:5432/edgevision --artifacts-destination /mlflow/artifacts
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:5000/health', timeout=4).close()"]
       interval: 5s
@@ -48,7 +47,10 @@ services:
     ports:
       - "8000:8000"
     environment:
+      POSTGRES_PASSWORD: ${EDGEVISION_POSTGRES_PASSWORD:?Set EDGEVISION_POSTGRES_PASSWORD in .env}
       API_KEY: ${EDGEVISION_API_KEY:-edgevision-secret-key}
+      EDGEVISION_ENV: ${EDGEVISION_ENV:-development}
+      ALLOW_ORIGINS: ${ALLOW_ORIGINS:-}
     volumes:
       - ./models:/app/models:ro
     depends_on:

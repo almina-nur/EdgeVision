@@ -4,7 +4,10 @@ Bu modül, VisDrone veri seti üzerinde YOLO modellerinin eğitimini gerçekleş
 Kullanım: python -m src.train --model yolov8n.pt --epochs 15
 """
 import argparse
+from pathlib import Path
 from ultralytics import YOLO
+
+from src.experiment_tracking import log_experiment
 
 def main():
     # Komut satırı argümanlarını ayrıştır
@@ -20,7 +23,7 @@ def main():
 
     # Modeli yükle ve eğitimi başlat
     model = YOLO(args.model)
-    model.train(
+    metrics = model.train(
         data=args.data,
         epochs=args.epochs,
         imgsz=args.imgsz,
@@ -29,6 +32,17 @@ def main():
         project="EdgeVision",
         name=args.name,
         exist_ok=True,
+    )
+    parameters = vars(args).copy()
+    parameters["model"] = Path(args.model).name
+    parameters["data"] = Path(args.data).name
+    save_dir = getattr(getattr(model, "trainer", None), "save_dir", None)
+    artifacts = [Path(save_dir) / "results.csv"] if save_dir else []
+    log_experiment(
+        f"train-{args.name}",
+        parameters,
+        getattr(metrics, "results_dict", None) or {},
+        artifacts,
     )
 
 if __name__ == "__main__":

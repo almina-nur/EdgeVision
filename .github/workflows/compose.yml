@@ -9,6 +9,8 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      EDGEVISION_POSTGRES_PASSWORD: 'compose-ci:only@test'
     steps:
       - uses: actions/checkout@v4
       - name: Download the default ONNX model

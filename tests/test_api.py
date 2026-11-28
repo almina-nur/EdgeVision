@@ -73,3 +73,26 @@ def test_nms_keeps_separate_boxes():
         [100, 100, 20, 20],
         [125, 100, 20, 20],
     ]
+
+def test_empty_upload(client):
+    response = client.post("/predict", files={"file": ("empty.png", b"", "image/png")})
+    assert response.status_code == 400
+
+
+def test_oversized_upload(client):
+    from src.api.main import MAX_UPLOAD_BYTES
+
+    response = client.post(
+        "/predict",
+        files={"file": ("large.png", b"0" * (MAX_UPLOAD_BYTES + 1), "image/png")},
+    )
+    assert response.status_code == 413
+
+
+def test_invalid_key(client):
+    response = client.post(
+        "/predict",
+        headers={"X-API-Key": "incorrect"},
+        files={"file": ("test.png", b"data", "image/png")},
+    )
+    assert response.status_code == 403

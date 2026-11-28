@@ -45,6 +45,8 @@ def download_file(url, dest):
         urllib.request.urlretrieve(url, temp_path)
         if not has_model_file(temp_path):
             raise ValueError("İndirilen dosya model içermiyor.")
+        # Release assets are public and must be readable by the Compose container user.
+        os.chmod(temp_path, 0o644)
         os.replace(temp_path, dest)
         size_mb = os.path.getsize(dest) / (1024 * 1024)
         print(f"  ✓ Tamamlandı ({size_mb:.2f} MB)")

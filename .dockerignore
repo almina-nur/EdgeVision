@@ -6,3 +6,4 @@ frontend/dist/
 results/
 notebooks/
 *.ipynb
+models/
