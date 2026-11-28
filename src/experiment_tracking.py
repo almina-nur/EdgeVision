@@ -2,11 +2,17 @@
 
 import math
 import os
+from collections.abc import Mapping, Sequence
 from numbers import Real
 from pathlib import Path
 
 
-def log_experiment(name, parameters, metrics, artifacts=()):
+def log_experiment(
+    name: str,
+    parameters: Mapping[str, object],
+    metrics: Mapping[str, object],
+    artifacts: Sequence[str | Path] = (),
+) -> None:
     uri = os.getenv("MLFLOW_TRACKING_URI")
     if not uri:
         return
@@ -24,7 +30,7 @@ def log_experiment(name, parameters, metrics, artifacts=()):
         for key, value in parameters.items():
             client.log_param(run_id, key, value)
         for key, value in metrics.items():
-            if isinstance(value, Real) and not isinstance(value, bool) and math.isfinite(value):
+            if isinstance(value, Real) and not isinstance(value, bool) and math.isfinite(float(value)):
                 client.log_metric(run_id, key, float(value))
         for artifact in artifacts:
             if Path(artifact).is_file():
