@@ -68,6 +68,8 @@ docker compose up --build --wait
 
 Enter the API key in the dashboard before running a detection. For local development, the Compose default is `edgevision-secret-key`. Set `EDGEVISION_API_KEY` in your environment or `.env` file to use a different key.
 
+The API accepts images up to 10 MiB. The bundled dashboard uses the same origin. For a separate browser frontend, set `ALLOW_ORIGINS` to a comma-separated list of allowed origins. Set `EDGEVISION_ENV=production` and provide an explicit API key when using production mode.
+
 Stop with `docker compose down` (add `-v` to also delete volumes).
 
 <details>
@@ -112,6 +114,10 @@ To download the VisDrone dataset as well: `python download_models.py --all`
 3. **Small objects remain the bottleneck.** mAP50 is **0.535** for large objects but only **0.168** for small ones. While SAHI (Sliced Inference) is a potential solution, its latency cost (multiplying inference time by the number of tiles) must be evaluated against strict edge budgets. Alternatives like higher input resolution (960px) and adaptive tiling are planned.
 
 Class-level and lighting-condition analyses live in [`results/`](results/).
+
+### Track local experiments with MLflow
+
+With the Compose stack running, set `MLFLOW_TRACKING_URI` to `http://localhost:5000` before running `python -m src.train` or `python -m src.benchmark`. Use `MLFLOW_EXPERIMENT_NAME` to select an experiment. A run records its parameters, available metrics, and the generated CSV. Without `MLFLOW_TRACKING_URI` the commands run offline from MLflow.
 
 ## 🏗️ Architecture
 
@@ -174,16 +180,17 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for a file-by-file description and [GETTI
 - [x] FastAPI service and React dashboard
 - [x] Docker Compose deployment
 - [x] Python tests and a Docker Compose smoke test in GitHub Actions
+- [x] Opt-in MLflow tracking for training and benchmark runs
+- [x] Python linting for syntax and undefined names plus frontend type checks and build
 
 **Next**
 - [ ] Benchmark on real Jetson Orin Nano hardware (with power and temperature)
 - [ ] TensorRT FP16 and calibrated INT8
 - [ ] Static INT8 quantization (QDQ) with head layers excluded
-- [ ] Log every benchmark run to MLflow (parameters, metrics, artifacts)
 - [ ] SAHI / adaptive tiling with an accuracy-vs-latency Pareto curve
 - [ ] Higher input resolution and P2-head ablations for small objects
 - [ ] Move inference off the event loop (worker pool) and add load tests
-- [ ] Extend CI with linting, type checks, image scanning, and a quantization quality gate
+- [ ] Extend CI with image scanning and a quantization quality gate
 
 ## 🤝 Contributing
 

@@ -8,6 +8,7 @@ import cv2
 import psutil
 
 from src.api.model_loader import DetectionModel
+from src.experiment_tracking import log_experiment
 
 
 def benchmark_model(model_path: str, image_path: str, n_runs: int = 50):
@@ -49,9 +50,11 @@ def benchmark_model(model_path: str, image_path: str, n_runs: int = 50):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--image", default="test_image.jpg")
+    parser.add_argument("--image", default="assets/test_image.jpg")
     parser.add_argument("--runs", type=int, default=30)
     args = parser.parse_args()
+    if args.runs < 1:
+        parser.error("--runs must be positive")
 
     models = [
         "models/yolov8n_fp32.onnx",
@@ -77,6 +80,17 @@ def main():
             w = csv.DictWriter(f, fieldnames=results[0].keys())
             w.writeheader()
             w.writerows(results)
+        for result in results:
+            log_experiment(
+                f"benchmark-{result['model']}",
+                {
+                    "model": result["model"],
+                    "image": Path(args.image).name,
+                    "runs": result["runs"],
+                },
+                {key: value for key, value in result.items() if key not in {"model", "runs"}},
+                [out],
+            )
         print(f"\n {out} kaydedildi")
 
         print(f"\n{'Model':<25} {'Size':<10} {'FPS':<8} {'Avg':<10} {'P95':<10}")
