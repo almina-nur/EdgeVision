@@ -186,6 +186,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for a file-by-file description and [GETTI
 - [x] Python tests and a Docker Compose smoke test in GitHub Actions
 - [x] Opt-in MLflow tracking for training and benchmark runs
 - [x] Python linting for syntax and undefined names plus frontend type checks and build
+- [x] Report high and critical dependency findings for the API image with [Trivy](.github/workflows/image-scan.yml)
 
 **Next**
 - [ ] Benchmark on real Jetson Orin Nano hardware (with power and temperature)
@@ -194,7 +195,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for a file-by-file description and [GETTI
 - [ ] SAHI / adaptive tiling with an accuracy-vs-latency Pareto curve
 - [ ] Higher input resolution and P2-head ablations for small objects
 - [ ] Move inference off the event loop (worker pool) and add load tests
-- [ ] Extend CI with image scanning and a quantization quality gate
+- [ ] Add a quantization quality gate
 
 ## 🤝 Contributing
 
