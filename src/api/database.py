@@ -22,5 +22,3 @@ class PredictionLog(Base):
     image_width = Column(Integer)
     image_height = Column(Integer)
 
-# Tabloları oluştur
-Base.metadata.create_all(bind=engine)

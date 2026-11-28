@@ -2,6 +2,7 @@
 EdgeVision - FastAPI Sunucusu (Production Grade)
 """
 import os
+from hmac import compare_digest
 from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi.concurrency import run_in_threadpool
@@ -14,10 +15,13 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest, Counter, His
 
 from .model_loader import DetectionModel
 from .schemas import PredictionResponse
-from .database import SessionLocal, PredictionLog
+from .database import Base, PredictionLog, SessionLocal, engine
 
 MODEL_PATH = os.getenv("MODEL_PATH", "models/yolov8n_fp32.onnx")
-API_KEY = os.getenv("API_KEY", "edgevision-secret-key")
+PRODUCTION = os.getenv("EDGEVISION_ENV", "development").lower() == "production"
+API_KEY = os.getenv("API_KEY", "" if PRODUCTION else "edgevision-secret-key")
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("ALLOW_ORIGINS", "").split(",") if origin.strip()]
 model = None
 
 # Prometheus Metrikleri
@@ -25,20 +29,30 @@ REQUEST_COUNT = Counter("edgevision_requests_total", "Toplam istek sayisi", ["en
 REQUEST_LATENCY = Histogram("edgevision_request_latency_seconds", "Istek gecikmesi", ["endpoint"])
 
 def verify_api_key(x_api_key: str = Header(...)):
-    if x_api_key != API_KEY:
+    if not API_KEY or (PRODUCTION and API_KEY == "edgevision-secret-key"):
+        raise HTTPException(status_code=503, detail="API anahtarı yapılandırılmadı")
+    if not compare_digest(x_api_key.encode("utf-8"), API_KEY.encode("utf-8")):
         raise HTTPException(status_code=403, detail="Gecersiz API Key")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global model
+    await run_in_threadpool(Base.metadata.create_all, bind=engine)
     print(f"Model yukleniyor: {MODEL_PATH}")
     model = DetectionModel(MODEL_PATH)
     print("Model hazir.")
-    yield
-    model = None
+    try:
+        yield
+    finally:
+        model = None
 
 app = FastAPI(title="EdgeVision API", version="1.1.0", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_methods=["GET", "POST"],
+    allow_headers=["X-API-Key", "Content-Type"],
+)
 
 @app.get("/health")
 def health():
@@ -55,9 +69,18 @@ async def predict(file: UploadFile = File(...)):
         if model is None:
             raise HTTPException(status_code=503, detail="Model yuklenmedi")
         
-        contents = await file.read()
+        if file.size is not None and file.size > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="Görsel en fazla 10 MiB olabilir")
+        contents = await file.read(MAX_UPLOAD_BYTES + 1)
+        if len(contents) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="Görsel en fazla 10 MiB olabilir")
+        if not contents:
+            raise HTTPException(status_code=400, detail="Boş görsel dosyası")
         nparr = np.frombuffer(contents, np.uint8)
-        image = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        try:
+            image = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        except cv2.error as error:
+            raise HTTPException(status_code=400, detail="Geçersiz görsel dosyası") from error
         
         if image is None:
             raise HTTPException(status_code=400, detail="Gecersiz goruntu formati")
@@ -67,22 +90,15 @@ async def predict(file: UploadFile = File(...)):
         
         h, w = image.shape[:2]
         
-        # Veritabanına logla
-        try:
-            db = SessionLocal()
-            log = PredictionLog(
-                model_name=Path(MODEL_PATH).name,
-                inference_ms=inference_ms,
-                detection_count=len(detections),
-                image_width=w,
-                image_height=h
-            )
-            db.add(log)
-            db.commit()
-            db.close()
-        except Exception as e:
-            print(f"DB Log Hatasi: {e}")
-        
+        log = PredictionLog(
+            model_name=Path(MODEL_PATH).name,
+            inference_ms=inference_ms,
+            detection_count=len(detections),
+            image_width=w,
+            image_height=h,
+        )
+        await run_in_threadpool(write_prediction_log, log)
+
         return PredictionResponse(
             detections=detections,
             inference_ms=round(inference_ms, 2),
@@ -90,3 +106,12 @@ async def predict(file: UploadFile = File(...)):
             image_height=h,
             model=Path(MODEL_PATH).name,
         )
+
+
+def write_prediction_log(log: PredictionLog):
+    try:
+        with SessionLocal() as session:
+            session.add(log)
+            session.commit()
+    except Exception as error:
+        print(f"DB Log Hatasi: {error}")

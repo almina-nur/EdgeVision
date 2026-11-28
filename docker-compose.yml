@@ -49,6 +49,8 @@ services:
       - "8000:8000"
     environment:
       API_KEY: ${EDGEVISION_API_KEY:-edgevision-secret-key}
+      EDGEVISION_ENV: ${EDGEVISION_ENV:-development}
+      ALLOW_ORIGINS: ${ALLOW_ORIGINS:-}
     volumes:
       - ./models:/app/models:ro
     depends_on:

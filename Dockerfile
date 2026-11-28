@@ -10,7 +10,6 @@ RUN pip install --no-cache-dir -r requirements-api.txt
 
 RUN useradd -m -u 1000 appuser
 COPY src/ ./src/
-COPY models/ ./models/
 
 USER appuser
 
