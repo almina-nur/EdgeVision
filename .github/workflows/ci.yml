@@ -22,10 +22,13 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
-        pip install ruff
+        pip install ruff mypy
 
     - name: Lint Python for syntax and undefined names
       run: ruff check --select E9,F63,F7,F82 src tests
+
+    - name: Type-check database configuration and tracking
+      run: mypy --follow-imports=silent src/database_config.py src/experiment_tracking.py
 
     - name: Run tests
       run: |
