@@ -40,3 +40,6 @@ runs/
 
 # Colab
 /content/
+
+# Local credentials
+.env

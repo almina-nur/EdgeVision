@@ -48,10 +48,13 @@ EdgeVision is an engineering study of that gap. Instead of only chasing mAP on [
 git clone https://github.com/almina-nur/EdgeVision.git
 cd EdgeVision
 
-# 2. Download trained models from the v0.1.0 release
+# 2. Copy the environment template, then set EDGEVISION_POSTGRES_PASSWORD in .env
+cp .env.example .env
+
+# 3. Download trained models from the v0.1.0 release
 python download_models.py
 
-# 3. Launch everything
+# 4. Launch everything
 docker compose up --build --wait
 ```
 
@@ -66,7 +69,7 @@ docker compose up --build --wait
 | Prometheus | http://localhost:9090 |
 | Grafana | http://localhost:3001 |
 
-Enter the API key in the dashboard before running a detection. For local development, the Compose default is `edgevision-secret-key`. Set `EDGEVISION_API_KEY` in your environment or `.env` file to use a different key.
+Enter the API key in the dashboard before running a detection. For local development, the Compose API key default is `edgevision-secret-key`. Set `EDGEVISION_API_KEY` in your environment or `.env` file to use a different key.
 
 The API accepts images up to 10 MiB. The bundled dashboard uses the same origin. For a separate browser frontend, set `ALLOW_ORIGINS` to a comma-separated list of allowed origins. Set `EDGEVISION_ENV=production` and provide an explicit API key when using production mode.
 
@@ -78,6 +81,7 @@ Stop with `docker compose down` (add `-v` to also delete volumes).
 | Variable | Purpose | Default |
 |---|---|---|
 | `MODEL_PATH` | ONNX model served by the API | `models/yolov8n_fp32.onnx` |
+| `EDGEVISION_POSTGRES_PASSWORD` | Password shared by the local PostgreSQL, API and tracking services | Required for Compose |
 | `DATABASE_URL` | PostgreSQL connection string used by the API | The local Compose PostgreSQL service |
 | `EDGEVISION_API_KEY` | API key passed to the backend by Compose | `edgevision-secret-key` |
 

@@ -6,5 +6,9 @@ RUN pip install --no-cache-dir mlflow==2.10.0 psycopg2-binary==2.9.9 \
     && mkdir -p /mlflow/artifacts \
     && chown -R mlflow:mlflow /mlflow
 
+WORKDIR /mlflow
+COPY src/database_config.py src/mlflow_server.py ./src/
+
 USER mlflow
 EXPOSE 5000
+CMD ["python", "-m", "src.mlflow_server"]

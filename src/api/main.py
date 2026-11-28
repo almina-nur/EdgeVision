@@ -15,7 +15,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest, Counter, His
 
 from .model_loader import DetectionModel
 from .schemas import PredictionResponse
-from .database import Base, PredictionLog, SessionLocal, engine
+from .database import PredictionLog, SessionLocal, initialize_database
 
 MODEL_PATH = os.getenv("MODEL_PATH", "models/yolov8n_fp32.onnx")
 PRODUCTION = os.getenv("EDGEVISION_ENV", "development").lower() == "production"
@@ -37,14 +37,15 @@ def verify_api_key(x_api_key: str = Header(...)):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global model
-    await run_in_threadpool(Base.metadata.create_all, bind=engine)
-    print(f"Model yukleniyor: {MODEL_PATH}")
-    model = DetectionModel(MODEL_PATH)
-    print("Model hazir.")
+    engine = await run_in_threadpool(initialize_database)
     try:
+        print(f"Model yukleniyor: {MODEL_PATH}")
+        model = await run_in_threadpool(DetectionModel, MODEL_PATH)
+        print("Model hazir.")
         yield
     finally:
         model = None
+        await run_in_threadpool(engine.dispose)
 
 app = FastAPI(title="EdgeVision API", version="1.1.0", lifespan=lifespan)
 app.add_middleware(

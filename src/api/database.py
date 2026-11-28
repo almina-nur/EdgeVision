@@ -1,15 +1,13 @@
 """
 EdgeVision - Veritabanı Bağlantısı ve Modelleri
 """
-import os
 from sqlalchemy import create_engine, Column, Integer, Float, String, DateTime
 from sqlalchemy.orm import declarative_base, sessionmaker
 import datetime
 
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://edgevision:edgevision@postgres:5432/edgevision")
+from src.database_config import database_url
 
-engine = create_engine(DATABASE_URL)
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False)
 Base = declarative_base()
 
 class PredictionLog(Base):
@@ -22,3 +20,14 @@ class PredictionLog(Base):
     image_width = Column(Integer)
     image_height = Column(Integer)
 
+
+
+def initialize_database():
+    engine = create_engine(database_url())
+    try:
+        Base.metadata.create_all(bind=engine)
+    except Exception:
+        engine.dispose()
+        raise
+    SessionLocal.configure(bind=engine)
+    return engine
