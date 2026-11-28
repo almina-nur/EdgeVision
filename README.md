@@ -173,6 +173,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for a file-by-file description and [GETTI
 - [x] Benchmark suite with class-level and lighting analysis
 - [x] FastAPI service and React dashboard
 - [x] Docker Compose deployment
+- [x] Python tests and a Docker Compose smoke test in GitHub Actions
 
 **Next**
 - [ ] Benchmark on real Jetson Orin Nano hardware (with power and temperature)
@@ -182,7 +183,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for a file-by-file description and [GETTI
 - [ ] SAHI / adaptive tiling with an accuracy-vs-latency Pareto curve
 - [ ] Higher input resolution and P2-head ablations for small objects
 - [ ] Move inference off the event loop (worker pool) and add load tests
-- [ ] CI: lint, type-check, tests, image scan, and a quantization quality gate
+- [ ] Extend CI with linting, type checks, image scanning, and a quantization quality gate
 
 ## 🤝 Contributing
 
