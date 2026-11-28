@@ -136,7 +136,7 @@ flowchart LR
 
     POST --> API
     API --> DB[(PostgreSQL)]
-    API -->|tracking| ML[MLflow]
+    EXP[Training and benchmark scripts] -->|parameters, metrics, CSV artifacts| ML[MLflow]
     ML --> DB
     PROM[Prometheus] -->|scrapes /metrics| API
     GRAF[Grafana] --> PROM
@@ -186,7 +186,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for a file-by-file description and [GETTI
 - [x] Python tests and a Docker Compose smoke test in GitHub Actions
 - [x] Opt-in MLflow tracking for training and benchmark runs
 - [x] Python linting for syntax and undefined names plus frontend type checks and build
-- [x] Report high and critical dependency findings for the API image with [Trivy](.github/workflows/image-scan.yml)
+- [x] Block CI on high and critical vulnerability findings for the API image with [Trivy](.github/workflows/image-scan.yml)
 
 **Next**
 - [ ] Benchmark on real Jetson Orin Nano hardware (with power and temperature)
