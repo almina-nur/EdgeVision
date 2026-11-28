@@ -136,7 +136,7 @@ flowchart LR
 
     POST --> API
     API --> DB[(PostgreSQL)]
-    API -->|tracking| ML[MLflow]
+    EXP[Training and benchmark scripts] -->|parameters, metrics, CSV artifacts| ML[MLflow]
     ML --> DB
     PROM[Prometheus] -->|scrapes /metrics| API
     GRAF[Grafana] --> PROM
